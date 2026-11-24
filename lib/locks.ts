@@ -6,7 +6,7 @@ import { requireExec, requireMember } from './auth';
 /** 관리자가 아직 잠금 설정을 바꾼 적이 없을 때의 기본값 */
 export const DEFAULT_LOCKS = ['/c/news', '/c/bargaining', '/page/agreement', '/page/bylaws', '/page/rules', '/page/projects'];
 /** 조합원 정보·대화가 있는 곳은 항상 조합원 전용(관리자도 풀 수 없음) */
-const ALWAYS = /^\/(community|members|board|chat|me)(\/|$)/;
+const ALWAYS = /^\/(community|members|board|chat|me|collab)(\/|$)/;
 
 export const normPath = (h: string) => h.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
 export const isAlways = (h: string) => ALWAYS.test(normPath(h));
