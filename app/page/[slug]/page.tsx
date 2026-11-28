@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Md from '@/components/Md';
 import DocGrid, { extractDocs } from '@/components/DocGrid';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getPage } from '@/lib/content';
 import { getSession, type Role } from '@/lib/auth';
 import { getMenu } from '@/lib/menu';
@@ -42,6 +42,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function StaticPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!/^[a-z0-9-]{1,40}$/.test(slug)) notFound();
+  if (slug === 'collab') redirect('/collab');   // 제휴현황은 전용 화면(제휴 업체 관리)으로 연결
   await requireUnlocked(`/page/${slug}`);
   const page = await getPage(slug);
   const [menu, session, execLocks] = await Promise.all([getMenu(), getSession(), getExecLocks()]);
