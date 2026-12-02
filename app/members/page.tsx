@@ -75,7 +75,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
           {statuses.map((s) => <Link key={s} href={href({ status: s })} className={`${status === s ? ui.on : ''} ${isSuspended(s) ? ui.warn : ''}`}>{s} {counts.get(s)}</Link>)}
         </div>
       )}
-      {error ? <p className="err" role="alert">{error}</p> : <p className="meta" style={{ whiteSpace: 'normal' }}>{list.length}명 · 노동조합 조합원 명단을 5분마다 새로 불러옵니다.</p>}
+      {error ? <p className="err" role="alert">{error}</p> : <p className="meta" style={{ whiteSpace: 'normal' }}>{list.length}명 · 시트에 추가·수정한 내용은 1분 안에 반영됩니다.</p>}
       {sort === 'name' ? (
         <ul className="cards">{list.map(card)}</ul>
       ) : order.map((g) => (

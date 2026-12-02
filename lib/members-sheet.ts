@@ -20,5 +20,8 @@ async function fetchMembers(): Promise<SheetMember[]> {
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
-// 5분마다 새로 받아옴(실패한 응답은 저장하지 않음). 관리자가 '지금 새로고침'을 누르면 즉시 갱신.
-export const getSheetMembers = unstable_cache(fetchMembers, ['sheet-members', 'v2'], { revalidate: 300, tags: ['sheet-members', 'v2'] });
+// 최대 1분 이내의 명단을 보여 줌(실패한 응답은 저장하지 않음).
+// 예전에는 '5분 지나면 이전 명단을 먼저 보여 주고 뒤에서 새로 받는' 방식이라, 시트에 새로 넣은 조합원이 첫 화면에는 안 보이고
+// 두 번째 요청(검색 등)부터 보였음. 1분마다 캐시 이름을 바꿔서, 새 구간의 첫 요청이 오래된 명단 대신 새 명단을 기다려 받도록 함.
+const cachedFetch = unstable_cache(async (_minute: number) => fetchMembers(), ['sheet-members', 'v3'], { revalidate: 3600, tags: ['sheet-members'] });
+export const getSheetMembers = () => cachedFetch(Math.floor(Date.now() / 60_000));
