@@ -17,9 +17,9 @@ export const isCat = (v: string): v is Cat => v in CATEGORIES;
 export const PAGE_SIZE = 20;
 
 export type FileItem = { name: string; url: string; size?: number };
-export type Post = { id: string; title: string; category: Cat; body: string; createdAt: string; files: FileItem[] };
+export type Post = { id: string; title: string; category: Cat; body: string; createdAt: string; files: FileItem[]; commentCount: number };
 /** 목록용(본문 없이 요약·썸네일만) */
-export type PostCard = { id: string; title: string; category: Cat; createdAt: string; excerpt: string; thumb: string };
+export type PostCard = { id: string; title: string; category: Cat; createdAt: string; excerpt: string; thumb: string; commentCount: number };
 
 const ENT: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
 /** 본문(HTML/Markdown)에서 태그·문법을 걷어 낸 보통 글 */
@@ -35,13 +35,14 @@ function toPost(d: FirebaseFirestore.DocumentSnapshot): Post {
   return {
     id: d.id, title: String(v.title), category: v.category, body: String(v.body ?? ''),
     createdAt: v.createdAt.toDate().toISOString(),
+    commentCount: Math.max(0, Number(v.commentCount ?? 0)),
     files: (v.files ?? []).filter((f: { url: string }) => String(f.url).startsWith('https://'))
       .map((f: { name: string; url: string; size?: unknown }) => ({ name: String(f.name), url: String(f.url), ...(typeof f.size === 'number' ? { size: f.size } : {}) })),
   };
 }
 function toCard(d: FirebaseFirestore.DocumentSnapshot): PostCard {
   const v = d.data()!, body = String(v.body ?? '');
-  return { id: d.id, title: String(v.title), category: v.category, createdAt: v.createdAt.toDate().toISOString(), excerpt: excerptOf(body), thumb: firstImage(body) };
+  return { id: d.id, title: String(v.title), category: v.category, createdAt: v.createdAt.toDate().toISOString(), commentCount: Math.max(0, Number(v.commentCount ?? 0)), excerpt: excerptOf(body), thumb: firstImage(body) };
 }
 
 // 복합 색인 필요: published + category + createdAt (첫 실행 시 콘솔 오류의 링크로 생성)

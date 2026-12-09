@@ -37,7 +37,7 @@ export default async function Home() {
           <section key={k}>
             <h2 className="sec">{CATEGORIES[k]}<Link href={`/c/${k}`}>더보기 →</Link></h2>
             <ul className="cards">
-              {lists[i].map((p) => <li key={p.id}><Link href={`/p/${p.id}`}><b>{p.title}</b><time>{p.createdAt.slice(0, 10)}</time></Link></li>)}
+              {lists[i].map((p) => <li key={p.id}><Link href={`/p/${p.id}`}><b>{p.title}</b><time>{p.createdAt.slice(0, 10)}{p.commentCount > 0 ? ` · 💬 ${p.commentCount}` : ''}</time></Link></li>)}
             </ul>
           </section>
         ))}

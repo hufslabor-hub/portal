@@ -27,7 +27,7 @@ export default async function Category({ params, searchParams }: { params: Promi
           <li key={p.id}>
             <Link href={`/p/${p.id}`} className={thumbs && p.thumb ? 'withthumb' : undefined}>
               {thumbs && p.thumb && <img className="thumb" src={p.thumb} alt="" loading="lazy" decoding="async" />}
-              <div><b>{p.title}</b>{p.excerpt && <span className="excerpt">{p.excerpt}</span>}<time>{p.createdAt.slice(0, 10)}</time></div>
+              <div><b>{p.title}</b>{p.excerpt && <span className="excerpt">{p.excerpt}</span>}<time>{p.createdAt.slice(0, 10)}{p.commentCount > 0 ? ` · 💬 ${p.commentCount}` : ''}</time></div>
             </Link>
           </li>
         ))}

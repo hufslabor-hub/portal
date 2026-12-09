@@ -36,7 +36,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   return (
     <main><div className="wrap"><article>
       <h1 className="pt">{post.title}</h1>
-      <p className="meta">{post.createdAt.slice(0, 10)}</p>
+      <p className="meta">{post.createdAt.slice(0, 10)}{post.commentCount > 0 && <> · <a href="#comments">💬 댓글 {post.commentCount}</a></>}</p>
       <Md text={post.body} />
       {post.files.length > 0 && (
         <>
