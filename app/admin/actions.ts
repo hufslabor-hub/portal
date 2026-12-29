@@ -37,29 +37,42 @@ export async function logout() {
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const text = (fd: FormData, k: string, max: number) => String(fd.get(k) ?? '').trim().slice(0, max);
 
+/** 첨부 목록 읽기. 권장 형식은 '이름 | https://주소 | 용량(바이트, 선택)'이지만, 주소만 붙여 넣거나 '이름 https://주소'로 써도 됨.
+ *  주소(https://)를 찾지 못한 줄은 저장하지 않고 skipped 로 돌려줌(오류 화면 대신 안내). */
 function parseFiles(raw: string) {
-  return raw.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 10).map((l) => {
-    // 형식: 이름 | https://주소 | 용량(바이트, 선택)
-    const parts = l.split('|'); const last = parts[parts.length - 1].trim();
-    const hasSize = parts.length >= 3 && /^\d{1,9}$/.test(last);
-    const url = (hasSize ? parts.slice(1, -1) : parts.slice(1)).join('|').trim();
-    if (!url.startsWith('https://')) throw new Error(`첨부 주소는 https:// 로 시작해야 합니다: ${l}`);
-    return { name: parts[0].trim().slice(0, 100) || '첨부파일', url, ...(hasSize ? { size: Number(last) } : {}) };
-  });
+  const files: { name: string; url: string; size?: number }[] = [];
+  const skipped: string[] = [];
+  for (const l of raw.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 10)) {
+    const m = /https?:\/\/[^\s|]+/i.exec(l);
+    const url = m ? m[0].replace(/[.,;]+$/, '') : '';
+    if (!m || !url.startsWith('https://')) { skipped.push(l.slice(0, 60)); continue; }
+    const before = l.slice(0, m.index).replace(/[|:\-–\s]+$/, '').trim();
+    const size = /^\s*\|\s*(\d{1,9})\s*$/.exec(l.slice(m.index + m[0].length))?.[1];
+    let name = before;
+    if (!name) { try { name = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? ''); } catch { name = ''; } }
+    files.push({ name: (name || '첨부파일').slice(0, 100), url, ...(size ? { size: Number(size) } : {}) });
+  }
+  return { files, skipped };
 }
 
 export async function savePost(fd: FormData) {
   await requireAdmin();
   const id = text(fd, 'id', 40);
   const category = text(fd, 'category', 20), title = text(fd, 'title', 200);
-  if (!isCat(category)) throw new Error('카테고리가 올바르지 않습니다.');
-  if (!title) throw new Error('제목을 입력하세요.');
-  const data = { title, category, body: text(fd, 'body', 100000), files: parseFiles(text(fd, 'files', 4000)), published: fd.get('published') === 'on', updatedAt: FieldValue.serverTimestamp() };
+  // 입력 실수는 오류 화면(Application error) 대신 글 쓰기 화면 위에 안내로 보여 줌
+  if (!isCat(category)) redirect(`/admin/post/${id}?err=${encodeURIComponent('카테고리가 올바르지 않습니다.')}`);
+  if (!title) redirect(`/admin/post/${id}?err=${encodeURIComponent('제목을 입력하세요.')}`);
+  if (id !== 'new' && !ID.test(id)) throw new Error('잘못된 요청');
+  const { files, skipped } = parseFiles(text(fd, 'files', 4000));
+  const data = { title, category, body: text(fd, 'body', 100000), files, published: fd.get('published') === 'on', updatedAt: FieldValue.serverTimestamp() };
   const col = db().collection('posts');
-  if (id === 'new') { const ref = col.doc(); await ref.set({ ...data, createdAt: FieldValue.serverTimestamp() }); }
-  else { if (!ID.test(id)) throw new Error('잘못된 요청'); await col.doc(id).set(data, { merge: true }); }
+  let savedId = id;
+  if (id === 'new') { const ref = col.doc(); savedId = ref.id; await ref.set({ ...data, createdAt: FieldValue.serverTimestamp() }); }
+  else await col.doc(id).set(data, { merge: true });
   revalidatePath('/', 'layout');
   revalidateTag('posts');
+  // 저장은 끝났지만 주소를 못 찾은 첨부 줄이 있으면, 글 수정 화면으로 돌아가 이유를 알려 줌(글 내용은 그대로 저장됨)
+  if (skipped.length) redirect(`/admin/post/${savedId}?warn=${encodeURIComponent(`글은 저장했습니다. 다만 다음 첨부 줄은 주소(https://)를 찾지 못해 넣지 않았습니다: ${skipped.join(' / ')}`)}`);
   redirect('/admin');
 }
 
